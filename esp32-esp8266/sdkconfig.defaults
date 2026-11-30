@@ -2,3 +2,9 @@
 # Partição de app de 1,5 MB: com Wi-Fi + MQTT o firmware passa de 85% da partição padrão de 1 MB.
 CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# esp-mqtt: por padrão o outbox descarta mensagens não entregues após 30 s, sem avisar. Alertas QoS 1 devem
+# sobreviver a quedas maiores do broker (até 5 min, dentro do limite de 8 KB do outbox), e descartes devem gerar
+# MQTT_EVENT_DELETED para entrarem em mqtt_enqueue_failures.
+CONFIG_MQTT_USE_CUSTOM_CONFIG=y
+CONFIG_MQTT_OUTBOX_EXPIRED_TIMEOUT_MS=300000
+CONFIG_MQTT_REPORT_DELETED_MESSAGES=y

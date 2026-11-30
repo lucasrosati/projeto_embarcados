@@ -42,7 +42,8 @@ static void on_mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *da
         xEventGroupClearBits(g_net_events, MQTT_CONNECTED_BIT);
         break;
     case MQTT_EVENT_DELETED:
-        // Mensagem expirou no outbox sem ser entregue (ex.: broker fora por muito tempo).
+        // Mensagem expirou no outbox sem ser entregue (broker fora por mais que o tempo de expiração).
+        // Só é emitido com CONFIG_MQTT_REPORT_DELETED_MESSAGES=y (ver sdkconfig.defaults).
         atomic_fetch_add(&s_failures, 1);
         ESP_LOGW(TAG, "mensagem msg_id=%d descartada do outbox", ev->msg_id);
         break;
@@ -105,6 +106,11 @@ bool ids_mqtt_enabled(void)
 bool ids_mqtt_publish(ids_mqtt_topic_t topic, const char *json)
 {
     if (s_client == NULL) {
+        // Cliente ainda não criado (antes do primeiro IP). Stats/status desse período são esperados
+        // e não contam; um alerta perdido aqui conta como falha.
+        if (topic == MQTT_TOPIC_ALERTS && ids_mqtt_enabled()) {
+            atomic_fetch_add(&s_failures, 1);
+        }
         return false;
     }
     int qos = topic == MQTT_TOPIC_STATS ? 0 : 1;
