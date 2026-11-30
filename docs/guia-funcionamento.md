@@ -61,7 +61,7 @@ B607 P17 D0 X0
 | `CH06` | Canal monitorado, o mesmo da rede conectada |
 | `-47dBm` | Força do sinal do AP. Perto de 0 é forte: -30 é excelente, -70 é fraco, -85 é quase caindo |
 | `MQ` | Wi-Fi, sniffer e broker MQTT conectados |
-| `NB` | Wi-Fi e sniffer ok, mas **sem broker** (Mosquitto desligado ou IP errado). Os stats dessa hora se perdem; os alertas esperam a reconexão |
+| `NB` | Wi-Fi e sniffer ok, mas **sem broker** (Mosquitto desligado ou IP errado). Os stats dessa hora se perdem; os alertas esperam a reconexão por até 5 min no outbox |
 | `ON` | Wi-Fi e sniffer ok, MQTT desligado no menuconfig (URI vazia) |
 | `B607` | 607 **beacons** nos últimos 10 s, contando o AP e as redes vizinhas no mesmo canal |
 | `P17` | 17 **probe requests** (aparelhos procurando redes) |
@@ -72,11 +72,11 @@ B607 P17 D0 X0
 
 ```text
 ALERTA DEAUTH
-n=20 ..00:01 SIM
+n=20 00:01 SIM
 ```
 
 - `n=20`: quantos deauth vieram desse BSSID na janela.
-- `..00:01`: os dois últimos bytes do BSSID de origem.
+- `00:01`: os dois últimos bytes do BSSID de origem.
 - `SIM`: alerta sintético, gerado pelo botão BOOT. Num evento real aparece `LIVE`.
 
 ### Outras telas
@@ -100,8 +100,11 @@ Apertar o **BOOT** (o do lado do USB marcado IO0, não o EN) injeta 25 deauth fa
 fictício (`02:00:00:00:00:01`). **Nada é transmitido pelo rádio.** É o teste E da spec:
 
 1. Primeiro aperto: alerta (LED vermelho e `ALERTA DEAUTH ... SIM`).
-2. Novo aperto em menos de 30 s: sem alerta, porque o cooldown bloqueia (`alerts_suppressed` sobe).
-3. Aperto depois de 30 s: alerta de novo.
+2. Novo aperto entre 10 e 30 s depois: sem alerta, porque o cooldown bloqueia (`alerts_suppressed` sobe e a serial
+   mostra `suprimido pelo cooldown`).
+3. Novo aperto em menos de 10 s: também sem alerta, mas por outro motivo. Os frames caem na mesma janela de 10 s
+   daquele BSSID, que já alertou, então nem chegam ao cooldown (`alerts_suppressed` não muda).
+4. Aperto depois de 30 s: alerta de novo.
 
 Os frames sintéticos **não entram nas contagens** do LCD nem do `stats`. Eles aparecem só em `synthetic_injected`.
 
@@ -163,7 +166,7 @@ Códigos de `reason` mais comuns:
 | `counts` | As 4 contagens da janela, **só frames reais** |
 | `capture_queue_drops` | Frames perdidos porque a fila encheu (acumulado). **Deve ficar em 0** |
 | `alerts_suppressed` | Alertas bloqueados pelo cooldown (acumulado) |
-| `mqtt_enqueue_failures` | Mensagens que não puderam ir ao broker (acumulado): sobe quando o broker cai |
+| `mqtt_enqueue_failures` | Mensagens que não puderam ir ao broker (acumulado): sobe quando o broker cai, e também quando um alerta expira no outbox (broker fora por mais de 5 min) |
 | `wifi_reconnects` | Quantas vezes a conexão caiu e voltou |
 | `synthetic_injected` | Total de frames falsos injetados pelo botão |
 
@@ -178,7 +181,7 @@ I detector: DEAUTH_BURST suprimido pelo cooldown de 30 s
 
 | Campo | Significado |
 |---|---|
-| `event_id` | Único por evento (`boot_id` + número). Na parte 2, o banco usa esse ID para não gravar o mesmo alerta duas vezes |
+| `event_id` | Único por evento (`boot_id` + número). O back-end usa esse ID para não gravar o mesmo alerta duas vezes |
 | `rule`, `severity` | `DEAUTH_BURST` = `high`, `DISASSOC_BURST` = `medium` |
 | `bssid` | Quem mandou a rajada. Lembre que MAC pode ser falsificado |
 | `count` | Frames na janela quando o limiar foi atingido |
@@ -191,7 +194,7 @@ I detector: DEAUTH_BURST suprimido pelo cooldown de 30 s
 {"type":"status","state":"online","uptime_ms":30141,"wifi_connected":true,"sniffer_active":true,"channel":6,"rssi":-31}
 ```
 
-É o "estou vivo" do dispositivo. Na parte 2, ele vira o indicador online/offline do dashboard.
+É o "estou vivo" do dispositivo. O dashboard usa esse sinal (e o Last Will) para o indicador online/offline.
 
 ## Dashboard
 
@@ -202,7 +205,7 @@ Com broker e back-end rodando, abra http://127.0.0.1:8000 (veja "Como rodar" no 
 | **Estado** | Online/offline e há quanto tempo veio a última mensagem. Fica offline se chegar o Last Will (o broker percebeu que o ESP32 sumiu) ou se passar 75 s sem nada |
 | **Canal, RSSI, uptime, boot** | Os mesmos valores do LCD e do `stats` |
 | **Alertas no período** | Total, separando `live` e sintéticos |
-| **Frames perdidos / Falhas MQTT** | `capture_queue_drops` e `mqtt_enqueue_failures` da última janela |
+| **Frames perdidos / Falhas MQTT** | `capture_queue_drops` e `mqtt_enqueue_failures` como vieram na última janela. São totais acumulados desde o boot, não contagens só daquela janela |
 | **Gráficos** | Beacons e probe requests; deauth e disassoc. Um **buraco** na linha indica janelas que não chegaram (broker fora, placa desligada) |
 | **Alertas** | Um por linha, com o BSSID mascarado e a origem. Alerta novo aparece no topo, destacado |
 | **Rodapé** | Mensagens aceitas, duplicadas (QoS 1 repetido) e rejeitadas (fora do contrato) pelo back-end |

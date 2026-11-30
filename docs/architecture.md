@@ -28,9 +28,11 @@ O ESP32 é o próprio cliente MQTT. **Não há ponte USB/serial→MQTT.** A seri
 ## Rádio
 
 - STA conectado e sniffer ligado **ao mesmo tempo**. Não desligamos a captura para publicar.
-- Monitora apenas o canal do AP (roteador de laboratório com canal 2,4 GHz fixo, 20 MHz). Sem `esp_wifi_set_channel` com o STA associado.
+- Monitora apenas o canal do AP (a spec prevê um roteador de laboratório com canal 2,4 GHz fixo, 20 MHz; os testes
+  usaram o hotspot de um celular, no canal 6). Sem `esp_wifi_set_channel` com o STA associado.
 - O driver Wi-Fi arbitra o rádio. Mutex e semáforo protegem memória, não o RF.
-- Limitação: frames podem se perder enquanto o rádio transmite. Medido nos testes A vs B ([test-plan](test-plan.md)).
+- Limitação: frames podem se perder enquanto o rádio transmite. Os testes A e B ([test-plan](test-plan.md)) não
+  mostraram drops na fila, mas a comparação formal entre eles ainda está pendente.
 
 ## FreeRTOS
 
@@ -38,9 +40,10 @@ O ESP32 é o próprio cliente MQTT. **Não há ponte USB/serial→MQTT.** A seri
 |---|---|
 | Queue `captureQueue` | callback → `TaskDetector` (metadados compactos) |
 | Queue `alertQueue` | `TaskDetector` → `TaskTelemetry` |
-| Task Notification | acordar `TaskTelemetry` para alerta imediato |
-| Event Group | bits `WIFI_CONNECTED`, `MQTT_CONNECTED` |
-| Mutex | só se houver estado compartilhado de fato |
+| Queue de 1 posição (`xQueueOverwrite`) | snapshot das estatísticas da janela, `TaskDetector` → `TaskTelemetry` |
+| Task Notification (bits) | acordar `TaskTelemetry`: alerta imediato, janela fechada (stats) e broker conectado (status `online`) |
+| Event Group | bits `WIFI_CONNECTED`, `SNIFFER_ACTIVE`, `MQTT_CONNECTED` |
+| Mutex | não usado: cada contador tem uma task dona, e os contadores lidos por outras tasks são atômicos |
 
 O callback roda na task do driver Wi-Fi (não é ISR): extrai metadados e faz `xQueueSend(..., 0)`, sem bloquear, sem
 JSON, sem MQTT e sem log por pacote. A publicação usa `esp_mqtt_client_enqueue()` (não bloqueante).

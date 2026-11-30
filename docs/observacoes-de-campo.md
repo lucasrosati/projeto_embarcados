@@ -11,7 +11,7 @@ foi confirmada, isso é dito.
 
 ## 1. Deauth reais abaixo do limiar (12/11/2026)
 
-**Contexto:** firmware da parte 1 (detector + LCD/LEDs), ESP32 conectado ao hotspot do celular do integrante (rede
+**Contexto:** primeira versão do firmware (detector + LCD/LEDs, ainda sem MQTT), ESP32 conectado ao hotspot do celular do integrante (rede
 própria), canal 6, RSSI entre -44 e -48 dBm. Teste do botão BOOT em andamento.
 
 **O que foi visto:** numa única janela de 10 s, o sniffer contou **16 frames de deauthentication reais** (vindos do
@@ -39,8 +39,8 @@ comportamento esperado.
 - **Retransmissões:** se o destinatário não confirma o recebimento, o mesmo deauth é reenviado. Um único evento pode
   aparecer como vários frames.
 
-**Limitação desta observação:** a parte 1 ainda não registra **qual BSSID** mandou cada deauth fora dos alertas. Não dá
-para dizer se veio do hotspot ou de um vizinho.
+**Limitação desta observação:** o firmware não registra **qual BSSID** mandou cada deauth fora dos alertas (isso
+continua valendo na versão com MQTT). Não dá para dizer se veio do hotspot ou de um vizinho.
 
 **O que isso ensina:**
 
@@ -51,9 +51,9 @@ para dizer se veio do hotspot ou de um vizinho.
 3. **Agrupar por BSSID importa:** se a contagem fosse do canal inteiro, deauth de várias redes vizinhas somados
    poderiam passar de 20 sem nenhum ataque.
 
-**Próximo passo sugerido:** a parte 2 vai salvar as estatísticas no SQLite. Com isso, dá para medir a distribuição de
-deauth por janela ao longo de horas, e por BSSID se adicionarmos esse campo ao `stats`, para escolher o limiar com
-dados.
+**Próximo passo sugerido:** o back-end já salva as estatísticas no SQLite (tabela `stats`). Dá para medir a
+distribuição de deauth por janela ao longo de horas e, se o `stats` passar a trazer a contagem por BSSID, escolher o
+limiar com dados.
 
 ---
 
