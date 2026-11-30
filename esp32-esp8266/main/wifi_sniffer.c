@@ -40,9 +40,18 @@ esp_err_t wifi_sniffer_start(void)
         return ESP_OK;
     }
     const wifi_promiscuous_filter_t filter = {.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT};
-    ESP_ERROR_CHECK(esp_wifi_set_promiscuous_filter(&filter));
-    ESP_ERROR_CHECK(esp_wifi_set_promiscuous_rx_cb(sniffer_cb));
-    ESP_ERROR_CHECK(esp_wifi_set_promiscuous(true));
+    esp_err_t err = esp_wifi_set_promiscuous_filter(&filter);
+    if (err == ESP_OK) {
+        err = esp_wifi_set_promiscuous_rx_cb(sniffer_cb);
+    }
+    if (err == ESP_OK) {
+        err = esp_wifi_set_promiscuous(true);
+    }
+    if (err != ESP_OK) {
+        // Sem SNIFFER_ACTIVE o LED verde pisca; nova tentativa na próxima vez que o STA obtiver IP.
+        ESP_LOGE(TAG, "falha ao ligar o promiscuous: %s", esp_err_to_name(err));
+        return err;
+    }
     s_started = true;
     xEventGroupSetBits(g_net_events, SNIFFER_ACTIVE_BIT);
     ESP_LOGI(TAG, "promiscuous ligado (gerenciamento), segue o canal do AP");

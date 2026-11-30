@@ -3,6 +3,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 
+#include "bootloader_random.h"
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_timer.h"
@@ -116,7 +117,13 @@ const char *telemetry_boot_id(void)
 
 void telemetry_start(void)
 {
-    snprintf(s_boot_id, sizeof(s_boot_id), "%08" PRIx32, esp_random());
+    // Sem Wi-Fi ligado, esp_random() não tem entropia garantida. Como o rádio ainda não foi iniciado
+    // (wifi_manager_start vem depois), liga a fonte de entropia interna só para gerar o boot_id.
+    // Um boot_id repetido faria o back-end descartar alertas novos como duplicados (event_id).
+    bootloader_random_enable();
+    uint32_t boot_rand = esp_random();
+    bootloader_random_disable();
+    snprintf(s_boot_id, sizeof(s_boot_id), "%08" PRIx32, boot_rand);
     ESP_LOGI(TAG, "device_id=%s boot_id=%s", IDS_DEVICE_ID, s_boot_id);
     xTaskCreate(telemetry_task, "telemetry", 4096, NULL, 4, &g_telemetry_task);
 }

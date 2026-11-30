@@ -68,6 +68,12 @@ static bssid_entry_t *find_or_add(const uint8_t bssid[6], bool synthetic)
 
 static void emit_alert(rule_id_t rule, const bssid_entry_t *e, uint16_t count, uint32_t now_ms)
 {
+    // Lê o canal na hora: antes da primeira janela fechar, s_channel ainda estaria em 0.
+    uint8_t ch;
+    int8_t rssi;
+    if (wifi_manager_ap_info(&ch, &rssi)) {
+        s_channel = ch;
+    }
     alert_t a = {
         .seq = ++s_event_seq,
         .uptime_ms = now_ms,

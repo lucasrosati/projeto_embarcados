@@ -3,6 +3,7 @@
 #include <inttypes.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "driver/gpio.h"
 #include "esp_timer.h"
@@ -72,6 +73,10 @@ void local_ui_show_stats(const stats_snapshot_t *s)
         snprintf(l1, sizeof(l1), "CH%02u %4ddBm  %s", s->channel, s->rssi, net);
         snprintf(l2, sizeof(l2), "B%" PRIu32 " P%" PRIu32 " D%" PRIu32 " X%" PRIu32, s->beacon, s->probe_req,
                  s->deauth, s->disassoc);
+        if (strlen(l2) > 16) {  // tráfego alto (ex.: B1000): tira os espaços para o X não ser cortado
+            snprintf(l2, sizeof(l2), "B%" PRIu32 "P%" PRIu32 "D%" PRIu32 "X%" PRIu32, s->beacon, s->probe_req,
+                     s->deauth, s->disassoc);
+        }
     } else {
         snprintf(l1, sizeof(l1), "Wi-Fi: buscando");
         snprintf(l2, sizeof(l2), "IDS aguardando");
@@ -85,7 +90,8 @@ void local_ui_show_alert(const alert_t *a)
     atomic_store(&s_alert_until_ms, now_ms() + IDS_ALERT_DISPLAY_S * 1000u);
     char l1[32], l2[32];  // o LCD corta em 16 colunas
     snprintf(l1, sizeof(l1), "ALERTA %s", a->rule == RULE_DEAUTH_BURST ? "DEAUTH" : "DISASSOC");
-    snprintf(l2, sizeof(l2), "n=%u ..%02x:%02x %s", a->count, a->bssid[4], a->bssid[5],
+    // "n=20 00:01 LIVE" (15 colunas): contagem, dois últimos bytes do BSSID e origem.
+    snprintf(l2, sizeof(l2), "n=%u %02x:%02x %s", a->count, a->bssid[4], a->bssid[5],
              a->synthetic ? "SIM" : "LIVE");
     lcd1602_write_line(0, l1);
     lcd1602_write_line(1, l2);

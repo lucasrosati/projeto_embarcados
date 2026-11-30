@@ -1,4 +1,5 @@
-// ESP32 Wi-Fi IDS — parte 1: STA + promiscuous, detector com filas FreeRTOS, LCD/LEDs e JSON na serial.
+// ESP32 Wi-Fi IDS: STA + promiscuous, detector com filas FreeRTOS, LCD/LEDs e publicação MQTT direta
+// (a serial só repete os JSON para depuração).
 // Fluxo (spec §4): sniffer_cb -> captureQueue -> TaskDetector -> alertQueue + Task Notification -> TaskTelemetry.
 #include "esp_log.h"
 #include "nvs_flash.h"

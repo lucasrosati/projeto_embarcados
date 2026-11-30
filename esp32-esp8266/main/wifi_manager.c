@@ -39,7 +39,9 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         s_connected_once = true;
         xEventGroupSetBits(g_net_events, WIFI_CONNECTED_BIT);
         // Sniffer só depois de associar, e nunca mais desligado (spec §2).
-        wifi_sniffer_start();
+        if (wifi_sniffer_start() != ESP_OK) {
+            ESP_LOGE(TAG, "IDS sem captura: sniffer nao ligou");
+        }
         ids_mqtt_start();  // o cliente reconecta sozinho depois; aqui só inicia uma vez
     }
 }

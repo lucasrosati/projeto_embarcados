@@ -1,4 +1,4 @@
-// Saídas locais: LCD 16x2 e LEDs (verde = conectado com sniffer ativo, vermelho = alerta).
+// Saídas locais: LCD 16x2 e LEDs (verde = Wi-Fi, sniffer e broker conectados; vermelho = alerta).
 #pragma once
 
 #include "ids_types.h"
