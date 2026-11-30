@@ -7,4 +7,5 @@
 Pinos: LCD SDA=GPIO21, SCL=GPIO22, VCC=5V; LED vermelho (alerta)=GPIO23; LED verde (status)=GPIO19. Buzzer adiado
 (falta transistor).
 
-Status: circuito montado. O firmware atual ainda não aciona o LCD nem os LEDs.
+Status: circuito montado e testado com o firmware, que aciona o LCD e os LEDs (o que cada tela e LED indica está no
+[guia de funcionamento](../docs/guia-funcionamento.md)).

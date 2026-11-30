@@ -15,7 +15,7 @@ Modelo do relatório: `docs/Relatorio_CheckPoint_Sistemas_Embarcados_CESAR_Schoo
 
 ## Estrutura do repo (exigida pelo relatório)
 `README.md`, `/docs` (architecture, mvp-plan, test-plan, checkpoint-evidence), `/applications`, `/esp32-esp8266`,
-`/schematics` (circuit.png).
+`/schematics` (esquemático em `Esquemático do circuito.png`; a spec §9 previa o nome `circuit.png`).
 
 ## Regras de implementação (spec §12)
 1. Não existe ponte serial→MQTT. O ESP32 é o cliente MQTT; serial só para flash/debug.

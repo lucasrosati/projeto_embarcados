@@ -78,7 +78,7 @@ Os jumpers entram na **coluna H**, ao lado do pino.
    não acender, ele está invertido. Desligue e volte a ponta do resistor para o lugar.
 2. **LCD sem código:** ligue o USB e gire o potenciômetro azul atrás do LCD até aparecer uma fileira de 16
    quadradinhos. Se a luz de fundo não acender, confira o jumper (tampinha) nos pinos "LED" do módulo.
-3. **Firmware (PoC de rádio):**
+3. **Firmware:**
 
    ```sh
    cd esp32-esp8266
@@ -88,9 +88,11 @@ Os jumpers entram na **coluna H**, ao lado do pino.
    idf.py -p /dev/cu.usbserial-XXXX flash monitor   # porta: ls /dev/cu.*
    ```
 
-   Funcionou se a serial mostrar `conectado, ip=...` e, a cada 10 s, `beacon=` maior que zero.
+   Funcionou se a serial mostrar `conectado, ip=...` e, a cada 10 s, `telemetry: stats {...}` com `beacon` maior que
+   zero. O LCD mostra canal, RSSI e contagens, e o LED verde acende. Para o passo a passo completo (inclusive com
+   PlatformIO), veja o [README do firmware](../esp32-esp8266/README.md).
 
-O firmware atual **ainda não usa o LCD nem os LEDs**. Por isso eles só podem ser testados como hardware (testes 1 e 2).
+Os testes 1 e 2 conferem o LED e o LCD só como hardware, antes de gravar o firmware.
 
 ## Observação: LCD em 5 V
 
