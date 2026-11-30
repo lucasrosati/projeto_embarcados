@@ -23,25 +23,33 @@ para um broker Mosquitto local. Um backend Python persiste os dados em SQLite e 
 
 ## Como rodar
 
-Pré-requisitos: Mosquitto (`brew install mosquitto`), Python 3, PlatformIO (VS Code).
+Pré-requisitos: Mosquitto (`brew install mosquitto`), Python 3.10 ou mais novo, PlatformIO (VS Code).
 
 ```sh
-# 1. Credenciais (uma vez, ou quando o IP do PC mudar). Grava senhas só em arquivos fora do Git.
+# 1. Firmware, primeira vez: SSID/senha no menuconfig. Isso cria o esp32-esp8266/sdkconfig.esp32dev,
+#    que o passo 2 precisa encontrar para gravar as credenciais do MQTT.
+cd esp32-esp8266
+~/.platformio/penv/bin/pio run -t menuconfig
+cd ..
+
+# 2. Credenciais (uma vez, ou quando o IP do PC mudar). Grava senhas só em arquivos fora do Git.
 python3 applications/broker/setup_credentials.py            # opcional: --broker-ip <IP do PC>
 
-# 2. Broker (terminal 1)
+# 3. Broker (terminal 1)
 applications/broker/start_broker.sh
 
-# 3. Back-end + dashboard (terminal 2)
+# 4. Back-end + dashboard (terminal 2)
 cd applications/backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # uma vez
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000          # abra http://127.0.0.1:8000
 
-# 4. Firmware (terminal 3): SSID/senha no menuconfig, depois gravar
+# 5. Gravar o firmware (terminal 3)
 cd esp32-esp8266
-~/.platformio/penv/bin/pio run -t menuconfig
 ~/.platformio/penv/bin/pio run -t upload -t monitor --upload-port /dev/cu.usbserial-XXXX
 ```
+
+Se o passo 2 disser "Nenhum sdkconfig encontrado", o passo 1 não foi salvo: sem isso o firmware vai para a placa sem
+endereço do broker e não publica nada.
 
 Sem a placa: `applications/backend/.venv/bin/python applications/backend/tools/publish_synthetic.py` publica dados
 sintéticos. O que cada número significa está no [guia de funcionamento](docs/guia-funcionamento.md).
@@ -77,7 +85,8 @@ AP 2,4 GHz ──frames 802.11──> ESP32 (STA + sniffer) ──MQTT/Wi-Fi─�
                                      Dashboard <── WebSocket <── FastAPI + SQLite <── subscriber Python
 ```
 
-Detalhes em [docs/architecture.md](docs/architecture.md).
+Visão simplificada em [docs/arquitetura-simplificada.png](docs/arquitetura-simplificada.png) e detalhes em
+[docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
@@ -90,12 +99,20 @@ Detalhes em [docs/architecture.md](docs/architecture.md).
 
 ```text
 README.md
-docs/                 architecture.md, mvp-plan.md, test-plan.md, checkpoint-evidence/, especificação v2
+docs/
+  architecture.md, arquitetura-*.png/.svg   arquitetura e diagramas
+  guia-funcionamento.md                     LCD, LEDs, logs e dashboard
+  mvp-plan.md, test-plan.md                 plano do MVP e resultados dos testes
+  observacoes-de-campo.md                   eventos suspeitos que não significam ataque
+  Especificacao_..._MQTT_Direto.md          especificação v2 (fonte da verdade)
+  checkpoint/                               relatório de checkpoint (modelo e preenchido)
+  checkpoint-evidence/                      evidências dos testes
 applications/
+  broker/             Mosquitto: configuração, ACL e geração de credenciais
   backend/            subscriber MQTT, API e persistência
   frontend/           dashboard
 esp32-esp8266/        firmware ESP-IDF
-schematics/           circuito (circuit.png)
+schematics/           esquemático (Esquemático do circuito.png), foto da montagem e montagem.md
 ```
 
 ## Documentação
@@ -106,12 +123,15 @@ schematics/           circuito (circuit.png)
 - [Plano do MVP](docs/mvp-plan.md)
 - [Plano de testes](docs/test-plan.md)
 - [Observações de campo](docs/observacoes-de-campo.md): eventos suspeitos que não significam ataque
+- [Broker](applications/broker/README.md), [back-end](applications/backend/README.md),
+  [front-end](applications/frontend/README.md), [firmware](esp32-esp8266/README.md) e
+  [montagem do circuito](schematics/montagem.md)
 
 ## Integrantes
 
 | Nº | Nome | GitHub | Responsabilidade |
 |---|---|---|---|
 | 1 | Vinicius Gomes Beltrao (representante) | [vinigbeltrao](https://github.com/vinigbeltrao) | Firmware do ESP32 (Wi-Fi, captura, detecção e MQTT), montagem e testes do circuito, back-end e documentação |
-| 2 | Leticia Lopes Moreira | — | Ideação e brainstorming do projeto; pesquisa sobre ataques de desconexão em Wi-Fi |
+| 2 | Leticia Lopes Moreira | [leticialopesm](https://github.com/leticialopesm) | Ideação e brainstorming do projeto; pesquisa sobre ataques de desconexão em Wi-Fi |
 | 3 | Icaro Barros Sampaio | [IcaroBarros](https://github.com/IcaroBarros) | Ideação e brainstorming; prototipação; desenho da arquitetura de comunicação |
 | 4 | Lucas Rosati | [lucasrosati](https://github.com/lucasrosati) | Dashboard; engenharia de IA (prompts e especificação) para definir a arquitetura |
