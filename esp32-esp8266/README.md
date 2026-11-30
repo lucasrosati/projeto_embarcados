@@ -15,9 +15,9 @@ Resultados no [plano de testes](../docs/test-plan.md) e em [observações de cam
 - **Telemetria:** o `TaskTelemetry` acorda por Task Notification e gera os JSON `stats`, `alert` e `status`
   (`schema_version` 2).
 - **MQTT direto:** o `ids_mqtt` publica com `esp_mqtt_client_enqueue()` (não bloqueia). `stats` vai com QoS 0;
-  `alerts` com QoS 1, e fica no outbox (limitado a 8 KB) enquanto o broker estiver fora; `status` com QoS 1 retido.
-  O Last Will é `offline`. As falhas são contadas em `mqtt_enqueue_failures`. A serial só repete os JSON, para
-  depuração.
+  `alerts` com QoS 1, e fica no outbox (limitado a 8 KB, expira em 5 min) enquanto o broker estiver fora; `status`
+  com QoS 1 retido. O Last Will é `offline`. As falhas, inclusive alertas que expiraram no outbox, são contadas em
+  `mqtt_enqueue_failures`. A serial só repete os JSON, para depuração.
 - **Saídas locais:** LCD 16x2 I2C (canal, RSSI, `MQ`/`NB`, contagens, alertas), LED verde (Wi-Fi + broker) e LED
   vermelho (alerta).
 - **Teste sintético:** o botão BOOT injeta 25 deauth com BSSID fictício (alerta `source=synthetic`). Há também uma
@@ -25,6 +25,13 @@ Resultados no [plano de testes](../docs/test-plan.md) e em [observações de cam
 
 **Dependência:** no ESP-IDF 6.x, o esp-mqtt é um componente gerenciado (`main/idf_component.yml`, baixado no primeiro
 build). A partição de app é de 1,5 MB (`platformio.ini` / `sdkconfig.defaults`).
+
+**Outbox do MQTT:** o padrão do esp-mqtt descarta, sem avisar, mensagens que ficam mais de 30 s no outbox. O
+`sdkconfig.defaults` sobe isso para 5 min e liga o aviso de descarte (`CONFIG_MQTT_USE_CUSTOM_CONFIG`,
+`CONFIG_MQTT_OUTBOX_EXPIRED_TIMEOUT_MS=300000`, `CONFIG_MQTT_REPORT_DELETED_MESSAGES`). O `sdkconfig.defaults` só vale
+para opções que ainda não estão no `sdkconfig.esp32dev`. Se o seu foi gerado antes dessa mudança, ative as três no
+`menuconfig` (*Component config → ESP-MQTT Configurations*) ou apague o `sdkconfig.esp32dev` e refaça o `menuconfig` e
+o `setup_credentials.py`.
 
 ## Módulos (spec §5)
 
@@ -77,5 +84,6 @@ SSID e senha ficam no `sdkconfig` / `sdkconfig.esp32dev`, ambos no `.gitignore`.
 3. Com o broker ligado: `mqtt: conectado ao broker` e o LCD mostra `MQ`.
 4. Aperte BOOT: aparece `alert {..."source":"synthetic"}`, o LED vermelho pisca, o LCD mostra `ALERTA DEAUTH` e o
    alerta aparece no dashboard.
-5. Aperte de novo em menos de 30 s: `suprimido pelo cooldown`, sem alerta novo.
+5. Aperte de novo entre 10 e 30 s depois: `suprimido pelo cooldown`, sem alerta novo (`alerts_suppressed` sobe). Com
+   menos de 10 s, os frames caem na mesma janela, que já alertou: também não sai alerta, mas sem esse log.
 6. Se o LCD acender sem texto, ajuste o potenciômetro azul atrás do módulo.
