@@ -7,6 +7,9 @@ modo promiscuous ligado para capturar **metadados** de frames 802.11 de gerencia
 deauthentication, disassociation). Ele detecta rajadas anormais e **publica, ele mesmo, por MQTT** estatísticas e alertas
 para um broker Mosquitto local. Um backend Python persiste os dados em SQLite e atualiza um dashboard web em tempo real.
 
+**Tema:** Elétrica (sensores, atuadores, controladores e comunicação). O projeto se encaixa pela parte de comunicação: o
+rádio Wi-Fi do ESP32 funciona como sensor do canal, o LCD e os LEDs são os atuadores e os dados seguem por MQTT.
+
 > Eventos detectados são **indícios**, não prova de ataque nem de autoria. O projeto é só passivo: nenhuma função
 > ofensiva, nenhum payload capturado, testes apenas em rede própria/autorizada.
 
