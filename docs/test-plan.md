@@ -20,5 +20,4 @@
 - [x] Reconexões e perdas não param a captura
 - [ ] Resultados de coexistência e limitações documentados
 
-Evidências vão em [`checkpoint-evidence/`](checkpoint-evidence/). **Pendente:** a pasta ainda está vazia. Faltam os
-logs da serial e os prints do dashboard que sustentam os resultados acima.
+**Pendente:** os logs da serial que sustentam os resultados acima não foram incluídos no repositório.

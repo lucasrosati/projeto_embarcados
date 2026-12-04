@@ -109,7 +109,6 @@ docs/
   observacoes-de-campo.md                   eventos suspeitos que não significam ataque
   Especificacao_..._MQTT_Direto.md          especificação v2 (fonte da verdade)
   checkpoint/                               relatório de checkpoint (modelo e preenchido)
-  checkpoint-evidence/                      evidências dos testes
 applications/
   broker/             Mosquitto: configuração, ACL e geração de credenciais
   backend/            subscriber MQTT, API e persistência

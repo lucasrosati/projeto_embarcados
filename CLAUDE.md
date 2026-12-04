@@ -14,7 +14,7 @@ Modelo do relatório: `docs/Relatorio_CheckPoint_Sistemas_Embarcados_CESAR_Schoo
 - Frontend: HTML/CSS/JS + Chart.js — em `/applications/frontend`
 
 ## Estrutura do repo (exigida pelo relatório)
-`README.md`, `/docs` (architecture, mvp-plan, test-plan, checkpoint-evidence), `/applications`, `/esp32-esp8266`,
+`README.md`, `/docs` (architecture, mvp-plan, test-plan), `/applications`, `/esp32-esp8266`,
 `/schematics` (esquemático em `Esquemático do circuito.png`; a spec §9 previa o nome `circuit.png`).
 
 ## Regras de implementação (spec §12)
